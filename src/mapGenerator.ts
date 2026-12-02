@@ -92,10 +92,11 @@ function nodeType(row: number, parents: NodeType[], random: () => number, avoidN
   if (row === 15) return 'boss'
 
   const early: [NodeType, number][] = [['duel', 50], ['mystery', 40], ['shop', 10]]
+  const rowSix: [NodeType, number][] = [['duel', 49], ['mystery', 38], ['shop', 10], ['planeswalker', 3]]
   const late: [NodeType, number][] = [['duel', 30], ['mystery', 30], ['shop', 10], ['planeswalker', 20], ['tavern', 10]]
   let type: NodeType
   do {
-    type = weightedPick(random, row <= 6 ? early : late)
+    type = weightedPick(random, row === 6 ? rowSix : row <= 6 ? early : late)
   } while (restricted.has(type) && (parents.includes(type) || avoidNext.includes(type)))
   return type
 }
@@ -116,9 +117,21 @@ function connectRows(from: MapNode[], to: MapNode[]) {
   return edges
 }
 
+function routeFromStart(rows: MapNode[][], edges: MapEdge[]) {
+  const route: MapNode[] = [activeNodes(rows[0])[0]]
+  while (route.at(-1)!.row < rows.length - 1) {
+    const current = route.at(-1)!
+    const next = edges.find((edge) => edge.from.row === current.row && edge.from.slot === current.slot)?.to
+    if (!next) break
+    route.push(next)
+  }
+  return route
+}
+
 export function createPlaneMap(seed: string): PlaneMap {
   const normalizedSeed = seed.trim() || '5839172046'
   const random = seededRandom(normalizedSeed)
+  const hasFourPlaneswalkerRoute = seededRandom(`${normalizedSeed}:planeswalker-route`)() < 0.5
   const plane = random() < 0.5 ? 'Plane1' : 'Plane2'
   const elderDragon = `ED${1 + Math.floor(random() * 5)}`
   const boss = `${plane === 'Plane1' ? 'Boss1' : 'Boss2'}${random() < 0.5 ? 'A' : 'B'}`
@@ -148,6 +161,17 @@ export function createPlaneMap(seed: string): PlaneMap {
   })
 
   const edges = rows.slice(0, -1).flatMap((row, index) => connectRows(activeNodes(row), activeNodes(rows[index + 1])))
+  const guaranteedRoute = routeFromStart(rows, edges)
+  const guaranteedPlaneswalkerRows = hasFourPlaneswalkerRoute ? [6, 8, 10, 12] : [8, 10, 12]
+
+  guaranteedRoute.forEach((node) => {
+    if (guaranteedPlaneswalkerRows.includes(node.row)) {
+      node.type = 'planeswalker'
+    } else if (node.type === 'planeswalker' && guaranteedPlaneswalkerRows.some((row) => Math.abs(row - node.row) === 1)) {
+      node.type = 'duel'
+    }
+  })
+
   return { seed: normalizedSeed, plane, elderDragon, boss, rows, edges }
 }
 
