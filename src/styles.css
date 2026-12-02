@@ -4,6 +4,7 @@ body { margin: 0; min-width: 320px; background: radial-gradient(circle at 50% 0%
 button, input { font: inherit; }
 button { border: 1px solid #49567c; border-radius: .65rem; background: #222a41; color: inherit; padding: .65rem .9rem; cursor: pointer; }
 button:hover { background: #2e3857; }
+button:disabled { cursor: not-allowed; opacity: .65; }
 button.primary { background: #9cb7ff; border-color: #b8caff; color: #121a31; font-weight: 700; }
 .app-shell { width: min(100% - 2rem, 900px); margin: 0 auto; padding: 2rem 0 3rem; }
 .topbar, .controls { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem; }
@@ -18,8 +19,18 @@ input { width: 12ch; border: 1px solid #49567c; border-radius: .65rem; backgroun
 .map-frame { width: 76%; margin: 0 auto; }
 svg { display: block; width: 100%; height: auto; overflow: visible; }
 .routes line { stroke: #fff; stroke-linecap: round; stroke-width: 4; }
+.routes line.taken-route { stroke: #fff5a3; stroke-width: 7; }
 .node { stroke: #fff; stroke-width: 1.4; }
+.map-node { cursor: default; }
+.map-node.available { cursor: pointer; }
+.map-node.available .node { stroke: #fffbd2; stroke-width: 3.5; filter: drop-shadow(0 0 7px #fff5a3); }
+.map-node.visited .node { stroke: #ffffff; stroke-width: 4.5; filter: drop-shadow(0 0 9px #ffffff); }
 .elder { fill: #b980ff; } .boss { fill: #ff6c8c; } .duel { fill: #ff7a7a; } .mystery { fill: #b294ff; }
 .shop { fill: #ffd45d; } .planeswalker { fill: #ffab63; } .tavern { fill: #77e5a6; } .artifact { fill: #69beff; }
 text { fill: #10131d; font-size: 13px; font-weight: 800; text-anchor: middle; pointer-events: none; }
+.modal-backdrop { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 1rem; background: rgb(7 9 16 / .74); }
+.encounter-modal { position: relative; width: min(100%, 28rem); padding: 2rem; border: 1px solid #8499ca; border-radius: 1rem; background: #1b2338; box-shadow: 0 1.5rem 4rem rgb(0 0 0 / .45); text-align: center; }
+.encounter-modal h2 { margin: 0; font-size: 1.65rem; }
+.encounter-result { margin: 1rem 0 0; color: #fff5a3; font-size: 1.4rem; font-weight: 800; }
+.close-button { position: absolute; top: .65rem; right: .65rem; width: 2.25rem; height: 2.25rem; padding: 0; border-radius: 50%; font-size: 1.5rem; line-height: 1; }
 @media (max-width: 520px) { .app-shell { width: min(100% - 1.25rem, 900px); } .map-frame { width: 100%; } .controls { align-items: stretch; } }
