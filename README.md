@@ -1,6 +1,6 @@
-# Rogue Magic Map Generator
+# Rogue Magic
 
-A Vite + React + TypeScript starter for the Rogue Magic plane-map generator.
+A seed-based Rogue Magic plane generator. Each seed recreates the same map, encounter sequence, and guaranteed special routes.
 
 ## Run locally
 
@@ -15,4 +15,10 @@ Use `npm run build` to create the production `dist` folder.
 
 ## Deploy
 
-Push this folder to a GitHub repository and import it into Cloudflare Pages or Workers. Use `npm run build` as the build command and `dist` as the output directory.
+Push the repository root to GitHub and import it into Cloudflare Pages or Workers. Use these settings:
+
+- Build command: `npm run build`
+- Build output directory: `dist`
+- Root directory: leave blank
+
+The active app is the repository root. Do not set Cloudflare's root directory to the older `rogue-magic-webapp` subfolder.

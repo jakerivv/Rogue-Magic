@@ -22,6 +22,9 @@ export type PlaneMap = {
 
 const widths = [1, 3, 4, 5, 5, 6, 6, 7, 6, 6, 5, 5, 4, 4, 3, 1]
 const restricted = new Set<NodeType>(['shop', 'tavern', 'planeswalker'])
+const earlyOptions: [NodeType, number][] = [['duel', 50], ['mystery', 40], ['shop', 10]]
+const rowSixOptions: [NodeType, number][] = [['duel', 47], ['mystery', 37], ['shop', 10], ['planeswalker', 3], ['tavern', 3]]
+const lateOptions: [NodeType, number][] = [['duel', 30], ['mystery', 30], ['shop', 10], ['planeswalker', 20], ['tavern', 10]]
 
 function hash(text: string) {
   let value = 2166136261
@@ -91,12 +94,9 @@ function nodeType(row: number, parents: NodeType[], random: () => number, avoidN
   if (row === 14) return 'tavern'
   if (row === 15) return 'boss'
 
-  const early: [NodeType, number][] = [['duel', 50], ['mystery', 40], ['shop', 10]]
-  const rowSix: [NodeType, number][] = [['duel', 49], ['mystery', 38], ['shop', 10], ['planeswalker', 3]]
-  const late: [NodeType, number][] = [['duel', 30], ['mystery', 30], ['shop', 10], ['planeswalker', 20], ['tavern', 10]]
   let type: NodeType
   do {
-    type = weightedPick(random, row === 6 ? rowSix : row <= 6 ? early : late)
+    type = weightedPick(random, row === 6 ? rowSixOptions : row <= 6 ? earlyOptions : lateOptions)
   } while (restricted.has(type) && (parents.includes(type) || avoidNext.includes(type)))
   return type
 }
@@ -128,10 +128,29 @@ function routeFromStart(rows: MapNode[][], edges: MapEdge[]) {
   return route
 }
 
+function nodeKey(node: MapNode) {
+  return `${node.row}-${node.slot}`
+}
+
+function routeAvoiding(rows: MapNode[][], edges: MapEdge[], excluded: Set<string>) {
+  const visit = (node: MapNode): MapNode[] | null => {
+    if (excluded.has(nodeKey(node))) return null
+    if (node.row === rows.length - 1) return [node]
+    for (const edge of edges) {
+      if (edge.from.row !== node.row || edge.from.slot !== node.slot) continue
+      const tail = visit(edge.to)
+      if (tail) return [node, ...tail]
+    }
+    return null
+  }
+  return visit(activeNodes(rows[0])[0])
+}
+
 export function createPlaneMap(seed: string): PlaneMap {
   const normalizedSeed = seed.trim() || '5839172046'
   const random = seededRandom(normalizedSeed)
   const hasFourPlaneswalkerRoute = seededRandom(`${normalizedSeed}:planeswalker-route`)() < 0.5
+  const hasFourTavernRoute = seededRandom(`${normalizedSeed}:tavern-route`)() < 0.5
   const plane = random() < 0.5 ? 'Plane1' : 'Plane2'
   const elderDragon = `ED${1 + Math.floor(random() * 5)}`
   const boss = `${plane === 'Plane1' ? 'Boss1' : 'Boss2'}${random() < 0.5 ? 'A' : 'B'}`
@@ -171,6 +190,20 @@ export function createPlaneMap(seed: string): PlaneMap {
       node.type = 'duel'
     }
   })
+
+  const protectedPlaneswalkers = new Set(guaranteedRoute.filter((node) => guaranteedPlaneswalkerRows.includes(node.row)).map(nodeKey))
+  const guaranteedTavernRoute = routeAvoiding(rows, edges, protectedPlaneswalkers)
+  const guaranteedTavernRows = hasFourTavernRoute ? [6, 8, 10, 12] : [8, 10, 12]
+
+  if (guaranteedTavernRoute) {
+    guaranteedTavernRoute.forEach((node) => {
+      if (guaranteedTavernRows.includes(node.row)) {
+        node.type = 'tavern'
+      } else if (node.type === 'tavern' && guaranteedTavernRows.some((row) => Math.abs(row - node.row) === 1)) {
+        node.type = 'duel'
+      }
+    })
+  }
 
   return { seed: normalizedSeed, plane, elderDragon, boss, rows, edges }
 }
